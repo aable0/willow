@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"runtime"
 	"strings"
@@ -135,6 +136,7 @@ func render(args []string) error {
 	visit := fs.String("visit", "", "somebody who comes by: "+strings.Join(sim.VisitNames(), ", "))
 	length := fs.Float64("len", 6, "seconds of animation for a .gif")
 	speed := fs.Int("speed", 1, "how many times faster a .gif runs")
+	year := fs.Bool("year", false, "let a whole year pass in a .gif")
 	fs.BoolVar(&p.Storm, "storm", false, "storm mode")
 	fs.BoolVar(&p.Cycle, "cycle", false, "time-lapse: a year in four minutes")
 	fs.Parse(args)
@@ -186,10 +188,25 @@ func render(args []string) error {
 		}
 	}
 	if strings.HasSuffix(*out, ".gif") {
-		return saveGIF(*out, *scale, int(*length*20), func() *art.Canvas {
-			for i := 0; i < 3*max(1, *speed); i++ {
+		frames, start := int(*length*20), p.Season
+		next := func() {
+			steps := 3 * max(1, *speed)
+			for range steps {
+				if *year {
+					wd.P.Season = math.Mod(wd.P.Season+4/float64(frames*steps), 4)
+				}
 				wd.Step(1.0/60, now, sim.Music{})
 			}
+		}
+		if *year { // a year ahead, so that the end meets the beginning
+			wd.Hurry = 240 / *length // the time-lapse takes four minutes
+			for range frames {
+				next()
+			}
+			wd.P.Season = start
+		}
+		return saveGIF(*out, *scale, frames, func() *art.Canvas {
+			next()
 			return draw()
 		})
 	}

@@ -16,7 +16,7 @@ A live wallpaper for Wayland, written in Go and painted by the GPU.
 4. On the VISITORS page, press a name to call somebody.
 5. Grow another tree with `./bin/willow replant oak`. Any word or number is a seed, and the same seed always grows the same tree.
 
-![Spring, autumn, winter and New Year's Eve](assets/seasons.png)
+![A whole year in ten seconds: blossom, summer, autumn leaves, snow, and blossom again](assets/year.gif)
 
 ## What's inside
 
@@ -32,6 +32,8 @@ A live wallpaper for Wayland, written in Go and painted by the GPU.
 | Visitors | A picnic, a photographer, a child for the swing, a small plane, a train. In winter somebody builds a snowman, and it stays until it melts. |
 | Animals | A nest in spring, a squirrel in autumn, an owl at night, a fox in the snow, a hedgehog at dusk. Butterflies on fine days, mushrooms after rain. |
 | Rare things | Some come only every week or two. New Year's Eve has lanterns and fireworks. |
+
+![Spring, autumn, winter and New Year's Eve](assets/seasons.png)
 
 ![The visitors page of the panel](assets/panel.png)
 
@@ -62,7 +64,7 @@ willow next                   # go through the kept ones
 willow quit
 ```
 
-`willow help` lists all of them. `willow render -o tree.gif` makes a picture or a short animation without a desktop; the pictures on this page were made that way.
+`willow help` lists all of them. `willow render -o tree.gif` makes a picture or a short animation without a desktop; the pictures on this page were made that way. Add `-year -len 10` to see all four seasons in ten seconds.
 
 ## Build it yourself
 

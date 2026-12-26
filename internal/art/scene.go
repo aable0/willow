@@ -1005,8 +1005,12 @@ func (r *Renderer) fallen(w *sim.World, landed bool) {
 		if f.Landed != landed {
 			continue
 		}
-		ramp := leafRamp(w.Season, f.Hue)
-		if w.Season > 3 && w.Season <= 3.5 {
+		season := w.Season
+		if w.Hurry > 0 { // too fast for a leaf to change on its way down
+			season = f.Season
+		}
+		ramp := leafRamp(season, f.Hue)
+		if season > 3 && season <= 3.5 {
 			ramp = 3
 		}
 		tone := f.Tone

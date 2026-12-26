@@ -49,6 +49,7 @@ type FallingLeaf struct {
 	Hue          float64
 	Shape        int
 	Landed       bool
+	Season       float64 // when it fell
 	floor        float64
 	age, life    float64
 }
@@ -78,6 +79,7 @@ type World struct {
 	Grass        []Patch
 	Wild         Wild
 	Train        Train
+	Hurry        float64 // leaves and snow keep up with seasons this many times faster; 0 is the usual pace
 	Storm        Storm
 	Animals      Animals
 	Meadow       Meadowlife
@@ -425,7 +427,8 @@ func (w *World) stepLeaves(dt float64) {
 	fol := w.Foliage()
 	drift := 8e-3 * math.Pow(w.P.Leaves, 2.7)
 	strip := math.Min(1, w.P.Leaves*4)
-	grow := w.growthRate()
+	hurry := math.Max(1, w.Hurry)
+	grow := w.growthRate() * hurry
 	stormy := w.Wind.Speed() > 0.6 // no new leaves in a storm's lulls
 	crown := smooth(0.45, 0.85, t.Grown) * 0.7
 	// Leaf marks never shrink below a pixel, so small trees need fewer.
@@ -470,7 +473,7 @@ func (w *World) stepLeaves(dt float64) {
 				if l.Rank < fol {
 					l.Grow = math.Max(0, l.Grow-dt*0.5) // tree shrank: draw it in
 				} else {
-					rate += 0.10
+					rate += 0.10 * hurry
 				}
 			}
 			if l.Grow > 0.6 && w.rng.Float64() < rate*dt {
@@ -534,7 +537,7 @@ func (w *World) shed(l *Leaf) {
 		}
 	}
 	w.Falling = append(w.Falling, FallingLeaf{X: l.X, Y: l.Y, vx: w.Wind.At(l.X) * 30, vy: 0,
-		phase: w.rng.Float64() * 4, spin: 2 + 4*w.rng.Float64(), Tone: 1 + w.rng.Intn(4), Hue: l.Hue, Shape: l.Shape,
+		phase: w.rng.Float64() * 4, spin: 2 + 4*w.rng.Float64(), Tone: 1 + w.rng.Intn(4), Hue: l.Hue, Shape: l.Shape, Season: w.Season,
 		floor: math.Pow(w.rng.Float64(), 1.3), life: 60 + 70*w.rng.Float64()})
 }
 
@@ -547,7 +550,7 @@ func (w *World) stepFalling(dt float64) {
 		ridge := w.ridgeAt(f.X)
 		floorY := ridge + 1 + f.floor*(float64(w.H)-ridge-3)
 		if f.Landed {
-			f.age += dt
+			f.age += dt * math.Max(1, w.Hurry)
 			f.Y = floorY
 			lift := math.Max(0, math.Abs(wind)+0.8*math.Max(0, up)-0.45)
 			if w.rng.Float64() < lift*lift*2.5*dt || g < -0.15 && w.rng.Float64() < dt*0.5*-g {
@@ -601,7 +604,7 @@ func (w *World) stepWeather(dt float64) {
 	w.Wet = approach(w.Wet, want, 4-2.5*storm, dt)
 
 	snowTo := snowTarget(w.Season)
-	w.Snow = approach(w.Snow, snowTo, 3, dt)
+	w.Snow = approach(w.Snow, snowTo, 3/math.Max(1, w.Hurry), dt)
 
 	area := float64(w.W*w.H) / 64000
 	limit := int(area * 130 * w.Wet)
@@ -642,7 +645,7 @@ func (w *World) stepWeather(dt float64) {
 	if w.Wet > 0.2 && winter {
 		slow = 8
 	}
-	off, settle, melt := math.Exp(-dt/0.8), math.Exp(-dt/slow), math.Exp(-dt/3)
+	off, settle, melt := math.Exp(-dt/0.8), math.Exp(-dt*math.Max(1, w.Hurry)/slow), math.Exp(-dt*math.Max(1, w.Hurry)/3)
 	for i := range w.Tree.Nodes {
 		n := &w.Tree.Nodes[i]
 		switch {
